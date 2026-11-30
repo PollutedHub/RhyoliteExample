@@ -1,10 +1,289 @@
- 
-local Rayfield = loadstring(game:HttpGet("https://sirius.menu/gen2"))()
+-- Load UI Library
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/PollutedHub/Rhyolite/refs/heads/main/Library.lua"))()
 
-local window = Rayfield:CreateWindow({
-    name = "Example Hub",
-    subtitle = "Rayfield Gen2",
-    sidebarLayout = true,
-    theme = "cobalt",
+
+-- Determine asset IDs based on month
+local month = os.date("*t").month
+
+local iconId
+local backgroundId
+
+if month == 10 then -- October
+    iconId = 1189131999739031
+    backgroundId = 11891313999732901
+elseif month == 11 then -- November
+    iconId = 749632823522373
+    backgroundId = 7496328235222373
+else
+    iconId = 1352557541399590
+    backgroundId = 13525537254199590
+end
+
+
+
+
+
+
+
+
+
+
+
+
+
+-- Setup UI window
+local Window
+if Library.IsMobile then
+    Window = Library:CreateWindow({
+        Title = "Example",
+        Footer = "Version Here",
+        ToggleKeybind = Enum.KeyCode.RightAlt,
+        Icon = iconId,
+        Center = true,
+            ShowProfile = false,
+        AutoShow = true,
+        MobileButtonsSide = "Right",
+        BackgroundImage = "rbxassetid://"..backgroundId,
+        ShowCustomCursor = false, -- Added here
+        CornerRadius = 10, -- Added here
+    })
+else
+    Window = Library:CreateWindow({
+        Title = "Example",
+        Footer = "Version Here",
+        ToggleKeybind = Enum.KeyCode.RightControl,
+        Icon = iconId,
+            ShowProfile = false,
+        Center = true,
+        AutoShow = true,
+ BackgroundImage = "rbxassetid://"..backgroundId,
+        ShowCustomCursor = false, -- Added here
+        CornerRadius = 10, -- Added here
+    })
+end
+
+
+Window:SetChatboxEnabled(false) -- hides its sidebar button and closes it
+
+--// Determine month-based accent color
+month = os.date("*t").month
+
+if month == 10 then
+    accentColor = Color3.fromRGB(255, 117, 24) -- orange
+elseif month == 11 then
+    accentColor = Color3.fromRGB(0, 224, 255) -- light blue
+else
+    accentColor = Color3.fromRGB(0, 200, 0) -- green
+end
+
+--// === Settings Tab ===
+SettingsTab = Window:AddTab({
+    Name = "Settings",
+    Icon = "settings"
 })
 
+
+
+
+
+
+-- Add UI Settings Groupbox (left)
+Groupbox = SettingsTab:AddLeftGroupbox("UI Settings", "wrench")
+
+-- UI Visibility Toggle
+MyToggle = Groupbox:AddToggle("ToggleUIVisibility", {
+    Text = "UI Visibility",
+    Default = true,
+    Callback = function(Value)
+        Library:Toggle(Value)
+    end
+})
+
+-- Copy Discord Link Button
+local MainButton = Groupbox:AddButton({
+    Text = "Copy Discord Link",
+    Func = function()
+        setclipboard("https://discord.gg/meyTBdQJwE")
+        print("Discord link copied to clipboard!")
+    end
+})
+
+
+
+
+-- Toggle to show/hide Keybinds UI
+showKeybindToggle = Groupbox:AddToggle("ShowKeybindMenu", {
+    Text = "Show Keybinds Menu",
+    Default = false,
+    Callback = function(Value)
+        Library.KeybindFrame.Visible = Value
+    end
+})
+
+-- Set initial visibility immediately based on the toggle's default
+Library.KeybindFrame.Visible = showKeybindToggle.Value
+
+-- Keybind for ShowKeybindMenu toggle
+showKeybindToggle:AddKeyPicker("ShowKeybindMenuKeybind", {
+    Default = "",
+    Text = "<font color='rgb(0,224,255)'>Show Keybinds Menu Keybind</font>",
+    Mode = "Toggle",
+    SyncToggleState = true,
+    Callback = function(Value)
+        print("ShowKeybindMenu keybind triggered:", Value)
+    end
+})
+
+-- Watermark Toggle (Green + Volt Stable)
+
+local RunService = game:GetService("RunService")
+local Stats = game:GetService("Stats")
+
+local FrameTimer = tick()
+local FrameCounter = 0
+local FPS = 60
+
+local WatermarkConnection
+local Watermark
+
+local GREEN = Color3.fromRGB(57, 255, 20)
+
+local function CreateWatermark()
+    if Watermark then return end
+    Watermark = Library:AddDraggableLabel("PollutedHub TEST | 0 fps | 0 ms")
+end
+
+function StartWatermark()
+    CreateWatermark()
+    Watermark:SetVisible(true)
+
+    if WatermarkConnection then
+        WatermarkConnection:Disconnect()
+    end
+
+    WatermarkConnection = RunService.RenderStepped:Connect(function()
+        FrameCounter += 1
+
+        if tick() - FrameTimer >= 1 then
+            FPS = FrameCounter
+            FrameTimer = tick()
+            FrameCounter = 0
+        end
+
+        local ping = math.floor(
+            Stats.Network.ServerStatsItem["Data Ping"]:GetValue()
+        )
+
+        Watermark:SetText(
+            ("PollutedHub TEST | %d fps | %d ms")
+            :format(FPS, ping)
+        )
+
+        -- 🔥 Force green AFTER SetText (library resets it internally)
+        if Watermark.Label then
+            Watermark.Label.TextColor3 = GREEN
+        end
+    end)
+end
+
+function StopWatermark()
+    if Watermark then
+        Watermark:SetVisible(false)
+    end
+
+    if WatermarkConnection then
+        WatermarkConnection:Disconnect()
+        WatermarkConnection = nil
+    end
+end
+
+Groupbox:AddToggle("WatermarkToggle", {
+    Text = "Watermark (FPS, Ping)",
+    Default = true,
+    Callback = function(Value)
+        if Value then
+            StartWatermark()
+        else
+            StopWatermark()
+        end
+    end
+})
+
+StartWatermark()
+
+-- Unload button
+Groupbox:AddButton({
+    Text = "Unload UI",
+    Func = function()
+        StopWatermark()
+        Library:Unload()
+    end,
+    DoubleClick = true
+})
+
+notification = Library:Notify({
+    Title = "<font color='rgb(57,255,20)'>Script Loaded</font>",
+    Description = "<font color='rgb(57,255,20)'>Press Right Alt to show/hide UI.</font>",
+    Time = 10,
+})
+
+
+
+-- UI Scale Dropdown
+Groupbox:AddDropdown("UIScaleDropdown", {
+    Values = {"50%", "75%", "90%", "105%", "120%", "135%", "150%"},
+    Default = 3, -- 90%
+    Multi = false,
+    Text = "UI Scale",
+    Tooltip = "Select the UI scale percentage",
+    Callback = function(Value)
+        numericValue = tonumber(Value:match("%d+"))
+        if numericValue then
+            Library:SetDPIScale(numericValue)
+        end
+    end
+})
+
+--// === Menu Keybind Groupbox ===
+local MenuKeybindGroup = SettingsTab:AddLeftGroupbox("Menu Keybind", "keyboard")
+
+-- Add label + keypicker
+local menuKeybind = MenuKeybindGroup:AddLabel("Menu bind"):AddKeyPicker("MenuKeybind", {
+    Default = "RightAlt",
+    NoUI = true,
+    Text = "Toggle Main UI",
+    Mode = "Toggle",
+    Callback = function(Value)
+        Library:Toggle()  -- toggle UI
+        print("Menu keybind pressed:", Value)
+    end
+})
+
+-- Store in Library for reference
+Library.ToggleKeybind = menuKeybind
+
+
+
+
+
+
+-- Load Addons
+ThemeManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/PollutedHub/ObsidianLiquid/refs/heads/main/addons/ThemeManager.lua"))()
+SaveManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/PollutedHub/ObsidianLiquid/refs/heads/main/addons/SaveManager.lua"))()
+
+-- Setup Addons
+ThemeManager:SetLibrary(Library)
+SaveManager:SetLibrary(Library)
+
+ThemeManager:SetFolder("Abyss")
+SaveManager:SetFolder("Abyss")
+SaveManager:IgnoreThemeSettings()
+
+-- Dynamic Accent Color
+ThemeManager:SetDefaultTheme({
+    AccentColor = accentColor
+})
+
+SaveManager:BuildConfigSection(SettingsTab)
+ThemeManager:ApplyToTab(SettingsTab)
+SaveManager:LoadAutoloadConfig()
