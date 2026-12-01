@@ -40,7 +40,7 @@ if Library.IsMobile then
         ToggleKeybind = Enum.KeyCode.RightAlt,
         Icon = iconId,
         Center = true,
-            ShowProfile = false,
+       
         AutoShow = true,
         MobileButtonsSide = "Right",
         BackgroundImage = "rbxassetid://"..backgroundId,
@@ -53,7 +53,7 @@ else
         Footer = "Version Here",
         ToggleKeybind = Enum.KeyCode.RightControl,
         Icon = iconId,
-            ShowProfile = false,
+        
         Center = true,
         AutoShow = true,
  BackgroundImage = "rbxassetid://"..backgroundId,
